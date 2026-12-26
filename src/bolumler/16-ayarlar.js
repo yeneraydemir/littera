@@ -318,9 +318,11 @@ async function vAyar(v) {
         görevlerin, kartın, birikimlerin, kasan <b class="hl">olduğu gibi kalır</b>.
         Alan adları değişirse veri şeması göçü devreye girer ve kaydın otomatik taşınır — hiçbir satır silinmez.
       </div>
+      <label class="flexr" style="gap:7px;font-size:12.5px;cursor:pointer;margin-bottom:12px"><input type="checkbox" id="s_gnc" ${gncAyarAcik() ? 'checked' : ''} style="width:auto"> Yeni sürüm çıkınca haber ver <span class="muted" id="gncAyar">${esc(gncAyarMetni())}</span></label>
       <div class="flexr wrap" style="gap:9px">
         <button class="btn" id="yenidenBaslat">↻ Uygulamayı Yeniden Başlat</button>
-        <button class="btn" id="yeniSurum">⇩ Yeni sürüme bak</button>
+        <button class="btn primary" id="yeniSurum">⇩ Güncellemeyi denetle</button>
+        <button class="btn" id="neDegisti">Neler değişti</button>
         <button class="btn" id="yedekKlasor">📂 Otomatik Yedekler</button>
       </div>
     </div>
@@ -328,7 +330,7 @@ async function vAyar(v) {
     <div class="card"><h3>Hakkında</h3>
       <div class="muted" style="font-size:12px;line-height:1.8">
         <b class="hl">Littera</b> — kişisel takip merkezi. Tüm veriler yereldir, hiçbir sunucuya gönderilmez.<br>
-        İnternet yalnızca iki şey için kullanılır: takip ettiğin ürünlerin fiyat sayfaları ve döviz/altın kuru.<br>
+        İnternet yalnızca üç şey için kullanılır: takip ettiğin ürünlerin fiyat sayfaları, döviz/altın kuru ve yeni sürüm denetimi (GitHub).<br>
         Kasa AES-256-GCM ile şifrelenir; ana şifre hiçbir yerde saklanmaz.<br>
         <span style="font-size:11px">Kısayollar: ⌘K her yerde ara · ⌥⌘N hızlı harcama (her uygulamadayken) · ⌘1–⌘9 bölümler · ⌘N yeni kayıt · ⌘⇧P fiyatları kontrol et · ⌘L kasayı kilitle · ⌘⇧E yedek al · ⌘R yenile</span>
       </div>
@@ -365,12 +367,14 @@ async function vAyar(v) {
   $('#imp').onclick = doImport;
   $('#klasor').onclick = () => window.api.openDataFolder();
   $('#yedekKlasor').onclick = () => window.api.openBackupFolder();
-  $('#yeniSurum').onclick = () => window.api.openExternal('https://github.com/yeneraydemir/littera/releases/latest');
+  $('#yeniSurum').onclick = () => gncDenetle();
+  $('#neDegisti').onclick = () => window.api.openExternal('https://github.com/yeneraydemir/littera/releases');
+  $('#s_gnc').onchange = e => { s.guncellemeBak = e.target.checked; save(); toast(e.target.checked ? 'Yeni sürüm çıkınca haber verilecek' : 'Yeni sürüm kendiliğinden denetlenmeyecek', 'ok'); };
   $('#yenidenBaslat').onclick = async () => { await window.api.flush(); window.api.relaunch(); };
 
   window.api.sysInfo().then(b => {
     const el = $('#surumBilgi'); if (!el) return;
-    const ky = $('#kodYolu'); if (ky) ky.textContent = b.paketli ? 'yeni sürümü indirip aynı şekilde kur, verilerin yerinde kalır.' : `uygulamanın kodu ${b.kodYolu} klasöründen okunur, verilerin ayrı yerde durur.`;
+    const ky = $('#kodYolu'); if (ky) ky.textContent = b.paketli ? 'yeni sürüm çıkınca "Güncelle" demen yeter; önce verin yedeklenir, sonra Littera yenisiyle açılır.' : `uygulamanın kodu ${b.kodYolu} klasöründen okunur, verilerin ayrı yerde durur.`;
     el.innerHTML = [
       ['Kod sürümü', b.kod || '—'],
       ['Uygulama', 'v' + b.uygulama],

@@ -18,6 +18,7 @@
     else if (a === 'import') doImport();
     else if (a === 'lock') { if (VAULT) { lockVault(); toast('Kasa kilitlendi', 'ok'); } }
     else if (a === 'guncelleme-hazir') guncellemeHazir();
+    else if (a === 'guncelleme-denetle') gncDenetle();
     else if (typeof a === 'string' && a.startsWith('git:')) { const g = a.slice(4); if (VIEWS.some(x => x.k === g)) { VIEW = g; UI.q = ''; render(); } }
   });
   document.addEventListener('keydown', e => {
@@ -36,4 +37,5 @@
   window.addEventListener('beforeunload', () => window.api.flush());
   render();
   if (tnBekliyor()) tanitimAc();
+  gncBasla();
 })();

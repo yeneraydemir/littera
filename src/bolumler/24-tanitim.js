@@ -15,7 +15,7 @@ function tanitimAc() {
   if (!k) { k = document.createElement('div'); k.id = 'tanitim'; document.body.appendChild(k); }
   tnCiz();
 }
-function tanitimKapat() { const k = $('#tanitim'); if (k) k.remove(); }
+function tanitimKapat() { const k = $('#tanitim'); if (k) k.remove(); gncCiz(); }
 
 function tnHTML() {
   const bulut = tnWin() ? 'OneDrive' : 'iCloud Drive';

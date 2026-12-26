@@ -32,7 +32,12 @@ Kurulum kendiliğinden biter; Littera masaüstüne ve Başlat menüsüne eklenir
 - **Daha önce kullandım**: bu bilgisayardaki ve iCloud Drive / OneDrive'daki yedekler listelenir ya da dosyayı kendin seçersin.
   Eski bilgisayarında dosyayı **Dosya → Yedeği Dışa Aktar** ile oluştur; şifreli yedek de yüklenir.
 
-Aynı bilgisayara yeni sürüm kurarken önce açık Littera'dan çık. Verilerin yerinde kalır, bu ekran çıkmaz.
+## Güncelleme
+
+Yeni sürüm çıkınca sağ altta **"Littera … çıktı"** görünür; **Güncelle**'ye bas. Önce verin yedeklenir, dosya indirilip doğrulanır, sonra Littera yeni sürümle açılır.
+Elle bakmak için: **Ayarlar → Sürüm ve Güncelleme → Güncellemeyi denetle**. Kendiliğinden denetlemeyi oradan kapatabilirsin.
+
+1.0.0 sürümünde bu özellik yoktur: Littera'dan çık, son sürümü bir kez elle indirip kur. Verilerin yerinde kalır.
 
 ## Neler yapar
 
@@ -47,7 +52,7 @@ Hesaplar bilgilendirme amaçlıdır; bankanın rakamı esastır. Ayrıntılar: [
 ## Gizlilik
 
 Kayıtların `~/Library/Application Support/Günlük` (Mac) ya da `%APPDATA%\Günlük` (Windows) içinde durur ve bir Littera sunucusuna gönderilmez.
-İnternet yalnız kurları almak ve takip ettiğin ürünlerin sayfasını açmak için kullanılır. İstersen yedeğin bir kopyası kendi iCloud Drive / OneDrive klasörüne konur.
+İnternet yalnız kurları almak, takip ettiğin ürünlerin sayfasını açmak ve GitHub'da yeni sürüm olup olmadığına bakmak için kullanılır. İstersen yedeğin bir kopyası kendi iCloud Drive / OneDrive klasörüne konur.
 
 ## Geliştirme
 

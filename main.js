@@ -4,9 +4,10 @@ const path = require('path');
 const fs = require('fs');
 const fsp = require('fs/promises');
 const KurKaynak = require('./src/kur-kaynak.js');   // para birimleri: arayüzle ortak
+const { guncelleyici } = require('./src/guncelle-ana.js');   // GitHub'dan güncelleme
 const Senkron = require('./src/senkron.js');   // arayüzle yama tabanlı veri alışverişi
 
-const KOD_SURUM = '2026.12.24-81-acik-kaynak';   // her güncellemede artar, Ayarlar'da görünür
+const KOD_SURUM = '2026.12.24-82-guncelleme';   // her güncellemede artar, Ayarlar'da görünür
 const isMac = process.platform === 'darwin';
 app.setName('Littera');   // Dock ve menü çubuğunda görünen ad
 // Uygulamanın adı değişti ama veri klasörü AYNI kalır: ~/Library/Application Support/Günlük
@@ -1304,7 +1305,8 @@ function buildMenu() {
         { label: 'Kurları Güncelle', click: async () => { await fetchRates(); win?.webContents.send('data:changed', DATA); } },
         { label: 'Kasayı Kilitle', accelerator: 'CmdOrCtrl+L', click: () => win?.webContents.send('menu', 'lock') },
         { type: 'separator' },
-        { label: 'Güncellemeyi Uygula (Yeniden Başlat)', accelerator: 'CmdOrCtrl+Shift+R', click: () => yenidenBaslat() }
+        ...(PAKETLI ? [{ label: 'Güncellemeyi Denetle…', click: () => { if (win) { win.show(); win.webContents.send('menu', 'guncelleme-denetle'); } else createWindow(); } }] : []),
+        { label: PAKETLI ? 'Yeniden Başlat' : 'Güncellemeyi Uygula (Yeniden Başlat)', accelerator: 'CmdOrCtrl+Shift+R', click: () => yenidenBaslat() }
       ]
     },
     { role: 'windowMenu', label: 'Pencere' }
@@ -1497,6 +1499,23 @@ function kodIzle() {
   }
 }
 
+/* GitHub'daki yeni sürüm (src/guncelle-ana.js) */
+const GUNCEL = guncelleyici({
+  app, paketli: PAKETLI, deneme: DENEME, veriKlasoru: DATA_DIR, hataYaz,
+  hazirlan: () => { saveNow(); oncekiniSakla('guncelleme'); },
+  bildir: (g) => { if (win && !win.isDestroyed()) win.webContents.send('guncelleme', g); }
+});
+let GUNCEL_BILDIRILEN = '';
+async function guncellemeBak() {
+  if (!PAKETLI || !DATA || DATA.settings.guncellemeBak === false || tanitimBekliyor()) return;
+  const g = await GUNCEL.denetle();
+  /* pencere kapalıysa sürüm başına bir kez sistem bildirimi */
+  if (g.durum === 'var' && g.surum !== GUNCEL_BILDIRILEN && !(win && !win.isDestroyed() && win.isVisible())) { GUNCEL_BILDIRILEN = g.surum; notify(`Littera ${g.surum} çıktı`, 'Güncellemek için Littera\'yı aç.'); }
+}
+ipcMain.handle('guncelle:durum', () => GUNCEL.durum());
+ipcMain.handle('guncelle:denetle', () => GUNCEL.denetle());
+ipcMain.handle('guncelle:kur', () => GUNCEL.kur());
+
 ipcMain.handle('sys:open', (_e, url) => { shell.openExternal(url).catch(() => {}); return true; });
 ipcMain.handle('sys:notify', (_e, { title, body }) => { notify(title, body); return true; });
 ipcMain.handle('sys:online', () => true);
@@ -1609,6 +1628,7 @@ else {
         if (!ic.isEmpty()) app.dock.setIcon(ic);
       }
     } catch (_) {}
+    GUNCEL.sonuc();                     // az önceki güncelleme oldu mu?
     createWindow();
     buildMenu();
     makeTray();
@@ -1619,6 +1639,8 @@ else {
     setTimeout(() => fetchRates().then(() => win?.webContents.send('data:changed', DATA)), 4000);
     setInterval(() => sweepWatches(false), 15 * 60 * 1000);
     setTimeout(hatirlatKontrol, 15000);
+    setTimeout(guncellemeBak, 12000);
+    setInterval(guncellemeBak, 6 * 3600 * 1000);
     /* her yerden hızlı harcama kısayolu (başka uygulama kullanıyorsa sessizce geçilir) */
     if (!DENEME) try { if (!globalShortcut.register(HIZLI_KISAYOL, () => hizliPencere())) console.log('[kısayol] ' + HIZLI_KISAYOL + ' başka uygulamada kullanılıyor'); }
     catch (e) { console.error('[kısayol]', e.message); }

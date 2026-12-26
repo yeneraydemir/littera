@@ -41,6 +41,11 @@ contextBridge.exposeInMainWorld('api', {
   yedekOku: (id) => ipcRenderer.invoke('backup:oku', id),
   importBackup: () => ipcRenderer.invoke('backup:import'),
 
+  guncelleDurum: () => ipcRenderer.invoke('guncelle:durum'),
+  guncelleDenetle: () => ipcRenderer.invoke('guncelle:denetle'),
+  guncelleKur: () => ipcRenderer.invoke('guncelle:kur'),
+  onGuncelleme: (cb) => ipcRenderer.on('guncelleme', (_e, g) => cb(g)),
+
   onDataChanged: (cb) => ipcRenderer.on('data:changed', (_e, d) => cb(d)),
   onMenu: (cb) => ipcRenderer.on('menu', (_e, action) => cb(action))
 });

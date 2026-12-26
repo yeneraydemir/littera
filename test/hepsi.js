@@ -18,7 +18,7 @@ try {
   else console.log('✓ arayüz: tüm dosyalar yüklendi, ekranlar yerinde');
 } catch (e) { hata++; console.log('✗ arayüz yüklenemedi: ' + e.message); }
 // 2) diğer test dosyaları
-for (const t of ['senkron-test.js', 'kart-test.js', 'kategori-test.js', 'ozel-kategori-test.js', 'cekim-test.js', 'kur-test.js', 'ozet-test.js', 'kredi-test.js', 'ekler-test.js', 'limit-test.js', 'komut-test.js', 'hafta-test.js', 'depozito-test.js']) {
+for (const t of ['senkron-test.js', 'kart-test.js', 'kategori-test.js', 'ozel-kategori-test.js', 'cekim-test.js', 'kur-test.js', 'ozet-test.js', 'kredi-test.js', 'ekler-test.js', 'limit-test.js', 'komut-test.js', 'hafta-test.js', 'depozito-test.js', 'guncelleme-test.js']) {
   if (!fs.existsSync(path.join(__dirname, t))) continue;
   const r = spawnSync(process.execPath, [path.join(__dirname, t)], { encoding: 'utf8' });
   process.stdout.write(r.stdout || ''); process.stderr.write(r.stderr || '');

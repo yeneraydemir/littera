@@ -74,9 +74,40 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: dist/Littera-Windows-Kurulum.exe, if-no-files-found: error }
 
+  # kurulu sürüm → yeni sürüm: gerçek kurulum dosyalarıyla, uygulamanın kendi "Güncelle" düğmesinden
+  guncelleme:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-latest, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - name: Mac geçişi
+        if: runner.os == 'macOS'
+        run: |
+          npx --yes electron-builder@26.0.12 --mac dir --arm64 --publish never
+          npx --yes electron-builder@26.0.12 --mac dmg --arm64 --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=yeni
+          ditto dist/mac-arm64/Littera.app /Applications/Littera.app
+          node test/guncelleme-gecis.js /Applications/Littera.app/Contents/MacOS/Littera yeni/Littera-Mac.dmg 99.0.0
+      - name: Windows geçişi
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          npm run windows
+          if ($LASTEXITCODE) { exit 1 }
+          npm run windows -- "-c.extraMetadata.version=99.0.0" "-c.directories.output=yeni"
+          if ($LASTEXITCODE) { exit 1 }
+          Start-Process dist/Littera-Windows-Kurulum.exe -ArgumentList '/S' -Wait
+          node test/guncelleme-gecis.js "$env:LOCALAPPDATA\Programs\littera\Littera.exe" yeni/Littera-Windows-Kurulum.exe 99.0.0
+          exit $LASTEXITCODE
+
   yayinla:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [test, mac, windows]
+    needs: [test, mac, windows, guncelleme]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
