@@ -1,0 +1,36 @@
+﻿LITTERA — WINDOWS KURULUMU
+==========================
+
+1) Bu zip'i KALICI bir klasöre çıkar (ör. Belgeler\Littera).
+   Zip'in içinden ya da İndirilenler'den çalıştırma: Windows açılışta
+   başlatmak için uygulamanın yerini hatırlar, sonradan taşınırsa bulamaz.
+   (Sağ tık → "Tümünü ayıkla…")
+
+2) Klasördeki Littera.exe'yi çalıştır.
+   İlk açılışta Windows "Bilgisayarınız korundu" diyebilir (uygulama imzasız):
+   "Ek bilgi" → "Yine de çalıştır".
+
+3) İstersen Littera.exe'ye sağ tıklayıp "Başlat'a sabitle" ya da
+   "Görev çubuğuna sabitle" de.
+
+Bilmen gerekenler
+-----------------
+- Verilerin yalnızca bu bilgisayarda durur:  %APPDATA%\Günlük\veri.json
+  (Dosya Gezgini adres çubuğuna %APPDATA%\Günlük yazıp Enter'a bas.)
+  Her gün otomatik yedek alınır; Ayarlar'dan OneDrive'a ikinci kopya da açılabilir.
+- Littera, Windows açılınca pencere açmadan arka planda başlar (fiyat takibi
+  ve hatırlatmalar kaçmasın diye). Görev çubuğunun sağındaki Littera simgesinden
+  açılır. İstemezsen: Ayarlar → Fiyat Takibi → "Windows açılınca arka planda başlat"
+  kutusunu kaldır (Windows'ta da aynı ayar).
+- Kısayollar Ctrl ile çalışır (Ctrl+N yeni kayıt, Ctrl+Z geri al…).
+- Pencereyi kapatmak uygulamayı kapatmaz; tamamen çıkmak için görev çubuğundaki
+  simgeye sağ tık → Çık.
+
+Güncelleme
+----------
+Yeni bir zip gelirse: Littera'dan çık, eski klasörü yenisiyle değiştir (aynı yere),
+Littera.exe'yi aç. Verilerin %APPDATA% içinde durduğu için silinmez.
+
+Kaldırma
+--------
+Littera'dan çık, klasörü sil. Verileri de silmek istersen %APPDATA%\Günlük klasörünü sil.

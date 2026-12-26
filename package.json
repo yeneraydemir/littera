@@ -1,0 +1,84 @@
+{
+  "name": "littera",
+  "productName": "Littera",
+  "version": "1.0.0",
+  "description": "Kişisel günlük takip merkezi — görevler, önemli günler, birikim, kredi kartı, fiyat takibi ve şifreli kasa. Tamamen yerel çalışır.",
+  "main": "main.js",
+  "author": "Littera",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/hepsi.js",
+    "mac": "npx --yes electron-builder@26.0.12 --mac dmg --universal --publish never",
+    "windows": "npx --yes electron-builder@26.0.12 --win nsis --x64 --publish never -c.extraMetadata.main=windows/win-main.js"
+  },
+  "devDependencies": {
+    "electron": "^44.4.3"
+  },
+  "build": {
+    "appId": "com.littera.app",
+    "productName": "Littera",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "build/icon.png",
+      "windows/win-main.js",
+      "windows/win-shim.js"
+    ],
+    "mac": {
+      "category": "public.app-category.finance",
+      "icon": "build/icon.icns",
+      "darkModeSupport": true,
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "artifactName": "Littera-Mac.${ext}"
+    },
+    "dmg": {
+      "title": "Littera",
+      "iconSize": 110,
+      "window": {
+        "width": 560,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 150,
+          "y": 180
+        },
+        {
+          "x": 410,
+          "y": 180,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "win": {
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Littera",
+      "runAfterFinish": true,
+      "artifactName": "Littera-Windows-Kurulum.${ext}"
+    },
+    "afterPack": "build/imzala.js"
+  },
+  "allowScripts": {
+    "electron@44.4.3": true
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yeneraydemir/littera.git"
+  }
+}

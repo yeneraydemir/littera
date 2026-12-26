@@ -1,0 +1,56 @@
+{
+  "name": "littera",
+  "productName": "Littera",
+  "version": "1.0.0",
+  "description": "Kişisel günlük takip merkezi — Windows sürümü",
+  "main": "win-main.js",
+  "author": "Littera",
+  "license": "MIT",
+  "private": true,
+  "devDependencies": {
+    "electron-builder": "26.0.12",
+    "png-to-ico": "3.0.2",
+    "resedit": "3.1.0"
+  },
+  "build": {
+    "appId": "com.littera.app",
+    "productName": "Littera",
+    "electronVersion": "44.4.3",
+    "artifactName": "Littera-Windows-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "win-main.js",
+      "win-shim.js",
+      "src/**/*",
+      "build/icon.png"
+    ],
+    "win": {
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Littera",
+      "installerLanguages": [
+        "tr_TR"
+      ],
+      "language": "1055",
+      "artifactName": "Littera-Kurulum-${arch}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://localhost/littera"
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+# Yalnız aşağıda açıkça izin verilenler yüklenir: kişisel yedek, veri ve çıktı yanlışlıkla girmesin
+/*
+!/.gitignore
+!/.github/
+!/LICENSE
+!/README.md
+!/docs/
+!/main.js
+!/preload.js
+!/package.json
+!/package-lock.json
+!/src/
+!/test/
+!/build/
+!/windows/
+!/KUR.command
+!/GÜNCELLE.command
+!/YEDEKLE.command
+/build/*
+!/build/icon.png
+!/build/icon.icns
+!/build/imzala.js
+/windows/cikti/
+.DS_Store
+*.log
+veri*.json
+*yedek*.json

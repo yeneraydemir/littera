@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'">
+<title>Hızlı Harcama</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+  html, body { height: 100%; }
+  body { margin: 0; background: rgba(22, 22, 26, .92); overflow: hidden; -webkit-app-region: drag; }
+  .hz { padding: 38px 18px 16px; display: flex; flex-direction: column; gap: 12px; height: 100%; box-sizing: border-box; }
+  .hz * { -webkit-app-region: no-drag; }
+  .hz h1 { font-size: 13px; font-weight: 650; margin: 0; color: var(--txt-2); letter-spacing: .2px; -webkit-app-region: drag; }
+  .hz-tutar { font-size: 30px; font-weight: 650; text-align: center; padding: 10px 12px; letter-spacing: -.8px; }
+  .hz-sec { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hz-sec button { border: 0; border-radius: var(--r-pill); padding: 6px 11px; font-size: 12px; background: rgba(255,255,255,.07); color: var(--txt-2); cursor: pointer; }
+  .hz-sec button.on { background: var(--accent); color: #fff; }
+  .hz-sec button i { font-style: normal; font-size: 10px; opacity: .8; margin-left: 4px; }
+  .hz-lbl { font-size: 10.5px; color: var(--txt-3); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; margin-bottom: -4px; }
+  .hz-alt { display: flex; gap: 8px; margin-top: auto; }
+  .hz-alt .btn { flex: 1; justify-content: center; }
+  .hz-durum { font-size: 11.5px; color: var(--txt-3); min-height: 16px; line-height: 1.5; }
+  .hz-satir { display: flex; gap: 8px; }
+  .hz-satir > * { flex: 1; }
+  .hz-soz input { width: 100%; box-sizing: border-box; font-size: 14px; padding: 11px 13px; }
+  .hz-soz-ipucu { font-size: 11px; color: var(--txt-3); margin-top: 6px; }
+  .hz-soz-ipucu b { color: var(--txt-2); font-weight: 600; }
+  .hz-ya { font-size: 10.5px; color: var(--txt-3); text-align: center; text-transform: uppercase; letter-spacing: .5px; display: flex; align-items: center; gap: 10px; }
+  .hz-ya::before, .hz-ya::after { content: ''; flex: 1; height: 1px; background: rgba(255,255,255,.08); }
+  .hz-onay { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; min-height: 0; margin: 0 -4px; padding: 0 4px; }
+  .km-ust { font-size: 12px; color: var(--txt-2); font-weight: 600; }
+  .km-liste { display: flex; flex-direction: column; gap: 10px; }
+  .km-kart { padding: 12px; border-radius: 12px; background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); display: flex; flex-direction: column; gap: 8px; }
+  .km-bas { display: flex; flex-direction: column; gap: 3px; }
+  .km-bas label { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .km-bas label input { width: auto; margin: 0; }
+  .km-bas i { font-style: normal; font-size: 11px; color: var(--txt-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .km-tutar { display: flex; align-items: center; gap: 6px; }
+  .km-tutar span { color: var(--txt-3); font-size: 18px; }
+  .km-tutar input { font-size: 20px; font-weight: 650; padding: 6px 10px; }
+  .km-iki { display: flex; gap: 6px; }
+  .km-iki > * { flex: 1; min-width: 0; }
+  .km-iki[hidden] { display: none; }
+  .km-kart select, .km-kart input[type=text] { font-size: 12.5px; }
+  .km-kart select.tahmin { box-shadow: inset 0 0 0 1.5px rgba(255,214,10,.55); }
+  .km-not { font-size: 11px; color: var(--txt-3); }
+  .km-not.tahmin-not { color: #ffd60a; }
+  .km-hata { font-size: 11.5px; color: #ff8d85; }
+  .km-anlasilmayan { font-size: 12px; color: #ffb35c; line-height: 1.5; }
+  .km-anlasilmayan span { color: var(--txt-3); font-size: 11px; }
+  .km-sonuc { font-size: 13px; padding: 9px 8px 9px 12px; border-radius: 10px; background: rgba(255,255,255,.05); display: flex; align-items: center; gap: 8px; }
+  .km-sonuc .km-s-yazi { flex: 1; min-width: 0; }
+  .km-sonuc small { display: block; font-size: 11px; color: var(--txt-3); margin-top: 2px; }
+  .km-sonuc.geri { opacity: .5; text-decoration: line-through; }
+  .km-sonuc.geri small { text-decoration: none; }
+  .km-geri { border: 0; background: rgba(255,255,255,.07); color: var(--txt-2); border-radius: 8px; width: 28px; height: 28px; cursor: pointer; font-size: 14px; flex: 0 0 28px; }
+  .km-geri:hover { background: rgba(255,255,255,.14); color: var(--txt); }
+  .hz-duzelt { display: flex; flex-direction: column; gap: 8px; }
+  .hz-soz-ipucu.uyari { color: var(--txt-2); }
+</style>
+</head>
+<body>
+<div class="hz" id="hz"></div>
+<div id="modalRoot"></div><div class="toasts" id="toasts"></div>
+<script src="kur-kaynak.js"></script>
+<script src="senkron.js"></script>
+<script src="kart.js"></script>
+<script src="kredi.js"></script>
+<script src="bolumler/01-temel.js"></script>
+<script src="bolumler/01b-kategori.js"></script>
+<script src="bolumler/02-arayuz.js"></script>
+<script src="bolumler/06-para-ajandasi.js"></script>
+<script src="bolumler/07-cuzdan.js"></script>
+<script src="bolumler/08-akis.js"></script>
+<script src="bolumler/09-birikim-gelir.js"></script>
+<script src="bolumler/10-borclar.js"></script>
+<script src="bolumler/10b-depozito.js"></script>
+<script src="bolumler/11-mal.js"></script>
+<script src="bolumler/12-abonelik.js"></script>
+<script src="bolumler/15-ay-ozeti.js"></script>
+<script src="bolumler/18-kredi.js"></script>
+<script src="bolumler/19-butce.js"></script>
+<script src="komut.js"></script>
+<script src="hizli.js"></script>
+</body>
+</html>

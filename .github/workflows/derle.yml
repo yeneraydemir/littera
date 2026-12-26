@@ -1,0 +1,92 @@
+name: Derle
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm test
+
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run mac
+      - name: DMG'den açınca Uygulamalar'a taşınıyor mu
+        run: |
+          hdiutil attach dist/Littera-Mac.dmg -mountpoint /tmp/littera -nobrowse
+          test -L /tmp/littera/Applications
+          codesign --verify --deep --strict /tmp/littera/Littera.app
+          open /tmp/littera/Littera.app
+          for i in $(seq 1 45); do
+            if [ -d /Applications/Littera.app ] && pgrep -f "^/Applications/Littera.app/Contents/MacOS/Littera" >/dev/null && [ -f "$HOME/Library/Application Support/Günlük/veri.json" ]; then echo "taşındı ve oradan açıldı"; T=1; break; fi
+            sleep 1
+          done
+          test "$T" = 1
+          grep -q '"tanitim": "bekliyor"' "$HOME/Library/Application Support/Günlük/veri.json"
+          codesign --verify --deep --strict /Applications/Littera.app
+          pkill -f /Applications/Littera.app || true
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: dist/Littera-Mac.dmg, if-no-files-found: error }
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run windows
+      - name: Kuruluyor ve açılıyor mu
+        shell: pwsh
+        run: |
+          Start-Process dist/Littera-Windows-Kurulum.exe -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter Littera.exe | Select-Object -First 1
+          if (-not $exe) { throw 'kurulmadı' }
+          $lnk = Get-ChildItem "$env:APPDATA\Microsoft\Windows\Start Menu\Programs" -Recurse -Filter Littera.lnk
+          if (-not $lnk) { throw 'Başlat menüsünde yok' }
+          Write-Host "kuruldu: $($exe.FullName)"
+          $env:LITTERA_VERI = "$env:RUNNER_TEMP\veri"
+          Start-Process $exe.FullName
+          for ($i = 0; $i -lt 45; $i++) { if (Test-Path "$env:LITTERA_VERI\veri.json") { break }; Start-Sleep 1 }
+          if (-not (Select-String -Path "$env:LITTERA_VERI\veri.json" -Pattern '"tanitim": "bekliyor"' -Quiet)) { throw 'ilk açılış verisi yok' }
+          Start-Sleep 5
+          if (Test-Path "$env:LITTERA_VERI\hata.log") { Get-Content "$env:LITTERA_VERI\hata.log"; throw 'hata kaydı var' }
+          if (-not (Get-Process Littera -ErrorAction SilentlyContinue)) { throw 'açık kalmadı' }
+          Write-Host 'açıldı'
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: dist/Littera-Windows-Kurulum.exe, if-no-files-found: error }
+
+  yayinla:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [test, mac, windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dosya, merge-multiple: true }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          (cd dosya && sha256sum * > SHA256.txt)
+          gh release create "$GITHUB_REF_NAME" dosya/* --repo "$GITHUB_REPOSITORY" --title "Littera ${GITHUB_REF_NAME#v}" --notes "**Mac:** Littera-Mac.dmg (Apple Silicon ve Intel) · **Windows:** Littera-Windows-Kurulum.exe (64 bit)
+
+          Kurulum adımları ve ilk açılıştaki güvenlik uyarısı: [README](https://github.com/$GITHUB_REPOSITORY#readme)"
