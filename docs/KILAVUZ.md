@@ -343,19 +343,42 @@ Kod: `src/kur-kaynak.js` (ana süreç ile arayüz ortak). Testi: `node test/kur-
 
 ## Kredi kartı faiz mantığı
 
-Bankanın sözleşme değişikliği bildirimine göre (TCMB'nin 24.11.2026'da açıkladığı azami oranlar), aylık, KKDF ve BSMV hariç:
+Kartın "Banka / faiz şeması" seçimine göre, aylık, vergiler hariç:
 
-| | 1 Aralık 2026'dan itibaren | öncesi |
-|---|---|---|
-| Hesap özeti borcu 30.000₺ altı | %3,08 | %3,25 |
-| 30.000–180.000₺ | %3,58 | %3,75 |
-| 180.000₺ üstü | %4,08 | %4,25 |
-| Gecikme faizi | akdi + %0,30 | akdi |
-| Nakit avans akdi / gecikme | %4,08 / %4,38 | %4,25 |
+**İş Bankası bireysel (Maximum)** — TCMB'nin azami oranları:
 
-Hangi oranın kullanılacağına ödenmeyen borcun son ödeme tarihi karar verir. Faizin üzerine KKDF %15 + BSMV %15 eklenir (çarpan 1,30).
+| | 1 Ocak 2027'den itibaren | Aralık 2026 | öncesi |
+|---|---|---|---|
+| En düşük kademe | 40.000₺ altı: %3,08 | 30.000₺ altı: %3,08 | 30.000₺ altı: %3,25 |
+| Orta kademe | 40.000–200.000₺: %3,58 | 30.000–180.000₺: %3,58 | 30.000–180.000₺: %3,75 |
+| En yüksek kademe | 200.000₺ üstü: %4,08 | 180.000₺ üstü: %4,08 | 180.000₺ üstü: %4,25 |
+| Gecikme faizi | akdi + %0,30 | akdi + %0,30 | akdi |
+| Nakit avans akdi / gecikme | %4,08 / %4,38 | %4,08 / %4,38 | %4,25 |
 
-Asgari ödeme (21 Kasım 2026'dan itibaren kesilen ekstreler), **müşteri limitine** göre — o bankadaki bütün kartlarının
+Faizin üzerine KKDF %15 + BSMV %15 eklenir (çarpan 1,30).
+
+**Halkbank Paraf Esnaf (ticari kart)**:
+
+| | 1 Aralık 2026'dan itibaren |
+|---|---|
+| Alışveriş ve nakit avans faizi (borca bakılmadan) | %4,08 |
+| Gecikme faizi | %4,38 |
+| Vergi | yalnız BSMV %5, KKDF yok (çarpan 1,05) |
+| Asgari ödeme | limitten bağımsız %20 |
+| Son ödeme (gün yazılmadıysa) | kesimden 5 gün sonra |
+
+Bilgi için (hesaba kendiliğinden yazılmaz, kesilince harcama olarak gir): yıllık kart ücreti 2.100₺ + BSMV, Halkbank'tan nakit
+avans ücreti %1, SGK prim ödemesi %2,66; anlık ve otomatik fatura ödemelerine %4,08 faiz.
+
+Kaynaklar (29 Aralık 2026): [Resmî Gazete 18.12.2026](https://www.resmigazete.gov.tr/eskiler/2026/12/20261218-8.htm) ·
+[TCMB](https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Bankacilik+Verileri/Kredi_Karti_Islemlerinde_Uygulanacak_Azami_Faiz_Oranlari) ·
+[İş Bankası](https://www.isbank.com.tr/urun-ve-hizmet-ucretleri) ·
+[Halkbank](https://www.halkbank.com.tr/tr/urun-ve-hizmet-ucretleri/kredi-kartlari-ve-banka-kartlari) ·
+[Paraf Esnaf](https://www.paraf.com.tr/tr/kart-cesitleri/Paraf-Esnaf.html) (asgari ve süre)
+
+Hangi oranın kullanılacağına ödenmeyen borcun son ödeme tarihi karar verir.
+
+Bireysel kartta asgari ödeme (21 Kasım 2026'dan itibaren kesilen ekstreler), **müşteri limitine** göre — o bankadaki bütün kartlarının
 toplam limiti: 100.000₺ ve altı %20 · 100.000–200.000₺ %30 · 200.000₺ üstü %40. Daha önce kesilen ekstreler eski
 kuralla (≤100.000 %20, üstü %40). Müşteri limitini kart ayarlarına yaz; boş bırakırsan kart limiti kullanılır.
 

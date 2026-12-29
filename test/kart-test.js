@@ -251,6 +251,44 @@ const fn = (ad, ...a) => { o.ctx.__a = a; return o.calistir(`${ad}(...__a)`); };
   T.esit('müşteri limiti girilirse o kullanılır (kart 50.000, müşteri 150.000 → %30)', a(50000, '2026-12', { musteriLimiti: 150000 }), 30);
 }
 
+/* ---------- 8d. 1 Ocak 2027 kademe sınırları (Tebliğ 2026/14) ---------- */
+{
+  const c = yeniKart();
+  kur('2027-01-07', [c]);
+  for (const bank of ['isbank', 'tcmb']) {
+    const f = (borc, iso) => fn('kartFaizOranlari', { ...c, bank }, borc, iso);
+    T.esit(bank + ': 39.999 → %3,08', f(39999, '2027-01-14').akdi, 3.08);
+    T.esit(bank + ': 40.000 → %3,58', f(40000, '2027-01-14').akdi, 3.58);
+    T.esit(bank + ': 199.999 → %3,58', f(199999, '2027-01-14').akdi, 3.58);
+    T.esit(bank + ': 200.001 → %4,08', f(200001, '2027-01-14').akdi, 4.08);
+    T.esit(bank + ': gecikme %3,88', f(50000, '2027-01-14').gecikme, 3.88);
+    T.esit(bank + ': 31 Aralık son ödemede eski sınır (35.000 → %3,58)', f(35000, '2026-12-31').akdi, 3.58);
+  }
+}
+
+/* ---------- 8e. Paraf Esnaf: tek oran, KKDF yok, asgari %20, 5 gün ---------- */
+{
+  const esnaf = (ek = {}) => yeniKart({ bank: 'parafesnaf', limit: 300000, statementDate: '2026-01-10', dueDate: '', ...ek });
+  const c = esnaf({ defter: { v: 3, baslangicAy: '2026-12', acilis: { donemBorcu: 100000 }, islemler: [], asgariSabit: {} } });
+  kur('2026-12-12', [c]);
+  for (const borc of [1000, 100000, 500000]) {
+    const f = fn('kartFaizOranlari', c, borc, '2026-12-15');
+    T.esit(`${borc}: akdi %4,08`, f.akdi, 4.08); T.esit(`${borc}: gecikme %4,38`, f.gecikme, 4.38);
+    T.esit(`${borc}: nakit %4,08`, f.nakit, 4.08); T.esit(`${borc}: nakit gecikme %4,38`, f.nakitGecikme, 4.38);
+  }
+  for (const limit of [50000, 150000, 300000]) T.esit(`limit ${limit}: asgari %20`, fn('asgariOrani', esnaf({ limit }), '2026-12') * 100, 20);
+  T.esit('son ödeme kesimden 5 gün sonra', fn('sonOdemeTarihi', c, '2026-12'), '2026-12-15');
+  T.esit('elle yazılan son ödeme günü geçerli', fn('sonOdemeTarihi', esnaf({ dueDate: '2026-01-18' }), '2026-12'), '2026-12-18');
+  const x = hesap(c);
+  T.esit('asgari = 20.000', x.kalanAsgari, 20000);
+  T.esit('asgari ödenirse faiz = 80.000 × %4,08 × 1,05', x.asgariSenaryo.faiz, 80000 * 0.0408 * 1.05);
+  T.esit('hiç ödenmezse = (20.000 × %4,38 + 80.000 × %4,08) × 1,05', x.gercek.faiz, (20000 * 0.0438 + 80000 * 0.0408) * 1.05);
+  /* yanındaki bireysel kartın vergisi değişmez */
+  const b = yeniKart({ defter: { v: 3, baslangicAy: '2026-12', acilis: { donemBorcu: 10000 }, islemler: [], asgariSabit: {} } });
+  kur('2026-12-12', [c, b]);
+  T.esit('bireysel kart hâlâ × 1,30', hesap(b).asgariSenaryo.faiz, 8000 * 0.0308 * 1.30);
+}
+
 /* ---------- 9. değişmezler: rastgele 300 kart ---------- */
 {
   let tohum = 7; const r = () => (tohum = (tohum * 16807) % 2147483647) / 2147483647;

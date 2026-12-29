@@ -7,7 +7,7 @@ const KurKaynak = require('./src/kur-kaynak.js');   // para birimleri: arayüzle
 const { guncelleyici } = require('./src/guncelle-ana.js');   // GitHub'dan güncelleme
 const Senkron = require('./src/senkron.js');   // arayüzle yama tabanlı veri alışverişi
 
-const KOD_SURUM = '2026.12.29-83-tek-basina';   // her güncellemede artar, Ayarlar'da görünür
+const KOD_SURUM = '2026.12.29-84-paraf-esnaf';   // her güncellemede artar, Ayarlar'da görünür
 const isMac = process.platform === 'darwin';
 app.setName('Littera');   // Dock ve menü çubuğunda görünen ad
 // Uygulamanın adı değişti ama veri klasörü AYNI kalır: ~/Library/Application Support/Günlük
@@ -55,7 +55,7 @@ const DEFAULT_DATA = {
     checkIntervalHours: 24,
     autoCheckOnLaunch: true,
     notifyOnDrop: true,
-    akdiRate: 3.08,         // TCMB aylık azami akdi faiz (1 Aralık 2026, 30.000₺ altı)
+    akdiRate: 3.08,         // TCMB aylık azami akdi faiz (en düşük kademe)
     gecikmeRate: 3.38,      // gecikme = akdi + %0,30
     kkdf: 15,               // %
     bsmv: 15,               // %

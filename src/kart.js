@@ -97,7 +97,7 @@ function harcamaEkstreAyi(c, tarih) { return ayKaydir(kesimAyiTarih(c, tarih), 1
 function sonOdemeTarihi(c, ayKey) {
   const kd = ayGunu(ayKey, kesimGunu(c));
   const g = c && c.dueDate ? parseD(c.dueDate) : null;
-  const ham = !g ? toISO(new Date(kd.getFullYear(), kd.getMonth(), kd.getDate() + 10))
+  const ham = !g ? toISO(new Date(kd.getFullYear(), kd.getMonth(), kd.getDate() + (semaOf(c).sonOdemeGun || 10)))
     : toISO((() => { const ayni = ayGunu(ayKey, g.getDate()); return ayni > kd ? ayni : ayGunu(ayKaydir(ayKey, 1), g.getDate()); })());
   return kartOncekiIsGunu(ham);
 }
@@ -132,6 +132,8 @@ function kartMusteriLimiti(c) {
   return m > 0.005 ? m : Math.max(0, kSay(c && c.limit));
 }
 function asgariOrani(c, ayKey) {
+  const sabit = semaOf(c).asgari;      // ticari kart: limitten bağımsız
+  if (sabit) return sabit / 100;
   const s = D.settings || {}, L = kartMusteriLimiti(c);
   const t1 = Number(s.minRatioThreshold) || 100000, t2 = Number(s.minRatioThreshold2) || 200000;
   const dusuk = Number(s.minRatio) || 20, orta = Number(s.minRatioMid) || 30, yuksek = Number(s.minRatioHigh) || 40;
@@ -270,9 +272,8 @@ function kartMotor(c, opts = {}) {
   if (acilisli && kSay(acilis.odenen) > 0.005) odemeAy.set(bas, (odemeAy.get(bas) || 0) + kSay(acilis.odenen));
 
   /* ---- ödenmeyen dönem borcuna işleyen faiz (bir sonraki kesimde ekstreye eklenir) ----
-     kalan asgari kısmına gecikme, geri kalanına akdi faiz (nakit avans payına nakit faizi) · KKDF + BSMV */
-  const ayarlar = D.settings || {};
-  const vergiF = 1 + kSay(ayarlar.kkdf) / 100 + kSay(ayarlar.bsmv) / 100;
+     kalan asgari kısmına gecikme, geri kalanına akdi faiz (nakit avans payına nakit faizi) · vergiler dahil */
+  const vergiF = kartVergi(c).carpan;
   const devirFaizi = (e) => {
     if (!(e.kalan > 0.005)) return 0;
     const f = kartFaizOranlari(c, e.donem, e.sonOdeme);
@@ -353,9 +354,8 @@ function kartMotor(c, opts = {}) {
     + (E.ay === bas ? kSay(acilis.nakitAvans) : 0))));
 
   /* ---- faiz (kalan dönem borcu son ödemeye kadar kapanmazsa) ---- */
-  const s = D.settings || {};
   const sema = semaOf(c, E.sonOdeme);
-  const vergi = 1 + kSay(s.kkdf) / 100 + kSay(s.bsmv) / 100;
+  const KV = kartVergi(c), vergi = KV.carpan;
   const FO = kartFaizOranlari(c, E.donem, E.sonOdeme);
   const akdiPct = FO.akdi, nakitPct = FO.nakit;
   const akdi = akdiPct / 100, nakit = nakitPct / 100;
@@ -425,8 +425,8 @@ function kartMotor(c, opts = {}) {
     gelecekTaksit, taksitliBorc: yuvarla(gelecekTaksit + girilmemisTaksit), girilmemisTaksit, taksitAcik: ta || null, ileriTek, kartBakiye: bakiye, netBorc: net, toplamBorc, alacakBakiye,
     kullanilabilir, kullanilan: limitBorc, doluluk, NA, siraTahmin, siraTaksit: yuvarla(S1.taksit),
     asgariTamam: kalanAsgari <= 0.005, tamAsgariTahmin: E.asgari, P,
-    akdiPct, nakitPct, gecPct, karmaPct: karma * 100, vergiCarpan: vergi, minPct: oran * 100, naPay,
-    semaAd: sema.ad, otomatikOran: !(c.akdiRate != null && c.akdiRate !== ''),
+    akdiPct, nakitPct, gecPct, karmaPct: karma * 100, vergiCarpan: vergi, kkdf: KV.kkdf, bsmv: KV.bsmv, minPct: oran * 100, naPay,
+    semaAd: sema.ad, kademeli: !!sema.kademe && sema.kademe.length > 1, otomatikOran: !(c.akdiRate != null && c.akdiRate !== ''),
     gercek, plan, tamSenaryo, asgariSenaryo,
     taksitler, aktifTaksitler, taksitTakvimi, buAyTaksit: yuvarla(E.taksit),
     sonTaksitAy: aktifTaksitler.length ? Math.max(...aktifTaksitler.map(t => Math.max(0, ayFarki(cur, t.sonAy)))) : 0,
@@ -519,8 +519,8 @@ function eskiKartHesap(c) {
   /* ---- oranlar ---- */
   const NA = Math.max(0, Number(c.cashAdvance) || 0);
   const sema = semaOf(c);
-  const vergi = 1 + (Number(s.kkdf) || 0) / 100 + (Number(s.bsmv) || 0) / 100;
-  const minPct = (L > (s.minRatioThreshold || 100000) ? (s.minRatioHigh || 40) : (s.minRatio || 20)) / 100;
+  const vergi = kartVergi(c).carpan;
+  const minPct = (sema.asgari || (L > (s.minRatioThreshold || 100000) ? (s.minRatioHigh || 40) : (s.minRatio || 20))) / 100;
 
   /* ---- BANKADAKİ 5 RAKAM (elle girilir; boşsa tutarlı şekilde türetilir) ---- */
   const girilen = {
@@ -966,7 +966,7 @@ async function kartSihirbaz(c) {
       fields: [
         { k: 'name', label: 'Kartının adı', v: st.name, ph: 'İş Bankası Maximum' },
         { type: 'group', cols: 2, items: [
-          { k: 'bank', label: 'Banka / faiz şeması', type: 'select', v: st.bank, opts: [['isbank', 'İş Bankası — Maximum (kademeli)'], ['tcmb', 'TCMB azami oran'], ['manuel', 'Oranları kendim gireceğim']] },
+          { k: 'bank', label: 'Banka / faiz şeması', type: 'select', v: st.bank, opts: BANKA_SECENEK },
           { k: 'limit', label: 'Toplam Kart Limiti', type: 'money', v: st.limit, ph: '99.990' }
         ] }
       ],
@@ -977,15 +977,15 @@ async function kartSihirbaz(c) {
       desc: 'Ayın kaçında olduklarını seç — banka uygulamanda kartının detayında yazar.',
       fields: [{ type: 'group', cols: 2, items: [
         { k: 'statementDate', label: 'Hesap kesimi — ayın kaçı?', type: 'select', v: kartGunu(st.statementDate), opts: kartGunSecenek('— seç —') },
-        { k: 'dueDate', label: 'Asgari son ödeme — ayın kaçı?', type: 'select', v: kartGunu(st.dueDate), opts: kartGunSecenek('— kesimden 10 gün sonra') }
+        { k: 'dueDate', label: 'Asgari son ödeme — ayın kaçı?', type: 'select', v: kartGunu(st.dueDate), opts: kartGunSecenek(`— kesimden ${semaOf(st).sonOdemeGun || 10} gün sonra`) }
       ] }],
       live: (v) => {
         if (!v.statementDate) return bilgi('Hesap kesimi, o aya kadarki harcamalarının ekstreye (hesap özetine) yazıldığı gündür.');
-        const t = kartGunCevir({ statementDate: v.statementDate, dueDate: v.dueDate }), cur = kesimAyi(t), son = sonOdemeTarihi(t, cur);
+        const t = { ...kartGunCevir({ statementDate: v.statementDate, dueDate: v.dueDate }), bank: st.bank }, cur = kesimAyi(t), son = sonOdemeTarihi(t, cur);
         return bilgi(`Her ayın <b>${kesimGunu(t)}</b>'inde ekstren kesilir; o güne kadarki harcamaların o ayın ekstresine, sonrakiler bir sonrakine yazılır.<br>
           Son kesilen ekstre: <b>${ayEtiketi(cur)}</b> (${fmtShort(kesimTarihiAy(t, cur))}) · asgariyi son ödeme günü: <b>${fmtDate(son, { day: 'numeric', month: 'long' })}</b> (${relDays(daysTo(son))})<br>
           Sıradaki kesim: <b>${fmtShort(kesimTarihiAy(t, ayKaydir(cur, 1)))}</b>`)
-          + (v.dueDate ? '' : '<div class="ml-not">Son ödeme günü boşsa kesimden 10 gün sonrası varsayılır.</div>');
+          + (v.dueDate ? '' : `<div class="ml-not">Son ödeme günü boşsa kesimden ${semaOf(st).sonOdemeGun || 10} gün sonrası varsayılır.</div>`);
       },
       onSubmit: (v) => { if (!v.statementDate) { toast('Hesap kesim tarihi gerekli', 'err'); return false; } } }),
     /* 3 — bu ayki borç */
@@ -1001,7 +1001,7 @@ async function kartSihirbaz(c) {
       live: (v) => {
         const ekstre0 = v.a_ekstre == null ? kSay(v.a_donem) : kSay(v.a_ekstre), kalan = v.a_donem == null ? ekstre0 : kSay(v.a_donem), ekstre = ekstre0, a = v.a_asgari;
         if (v.a_donem == null && v.a_ekstre != null) return bilgi('Kalan boşsa bu dönem hiç ödeme yapmadığını varsayarım: kalan = ' + money(ekstre) + '.') + esit('Dönem borcu', money(ekstre)) + esit('Kalan hesap özeti borcu', money(kalan), 'toplam');
-        const oran = asgariOrani({ limit: st.limit }) * 100, tamAsg = ekstre * oran / 100;
+        const oran = asgariOrani({ limit: st.limit, bank: st.bank }) * 100, tamAsg = ekstre * oran / 100;
         let h = '';
         if (ekstre > 0.005) {
           h += esit('Dönem borcu (ekstre tutarı)', money(ekstre));
@@ -1117,15 +1117,15 @@ async function kartAyarlari(c) {
       { type: 'group', cols: 3, items: [
         { k: 'name', label: 'Kart adı', v: c?.name, ph: 'İş Bankası Maximum' },
         { k: 'bank', label: 'Banka / faiz şeması', type: 'select', v: c?.bank || 'isbank',
-          opts: [['isbank', 'İş Bankası — Maximum (kademeli)'], ['tcmb', 'TCMB azami oran'], ['manuel', 'Oranları kendim gireceğim']] },
+          opts: BANKA_SECENEK },
         { k: 'limit', label: 'Kart limiti', type: 'money', v: c?.limit, ph: '105.000' }
       ] },
       { type: 'group', cols: 1, items: [
-        { k: 'musteriLimiti', label: 'Bu bankadaki müşteri limitin (tüm kartlarının toplamı) — asgari oranı buna göre: ≤100.000 %20 · 100.000–200.000 %30 · üstü %40', type: 'money', v: c?.musteriLimiti, ph: 'boş = kart limiti' }
+        { k: 'musteriLimiti', label: 'Bu bankadaki müşteri limitin (tüm kartlarının toplamı) — asgari oranı buna göre: ≤100.000 %20 · 100.000–200.000 %30 · üstü %40 (Paraf Esnaf\'ta hep %20)', type: 'money', v: c?.musteriLimiti, ph: 'boş = kart limiti' }
       ] },
       { type: 'group', cols: 3, items: [
         { k: 'statementDate', label: 'Hesap kesimi — ayın kaçı?', type: 'select', v: kartGunu(c?.statementDate), opts: kartGunSecenek('— seç —') },
-        { k: 'dueDate', label: 'Asgari son ödeme — ayın kaçı?', type: 'select', v: kartGunu(c?.dueDate), opts: kartGunSecenek('— kesimden 10 gün sonra') },
+        { k: 'dueDate', label: 'Asgari son ödeme — ayın kaçı?', type: 'select', v: kartGunu(c?.dueDate), opts: kartGunSecenek('— kesimden 10 gün sonra (Paraf Esnaf: 5)') },
         { k: 'plannedPayment', label: 'Ödemeyi planladığın tutar', type: 'money', v: c?.plannedPayment, ph: 'boş = kalan asgari' }
       ] },
       { type: 'group', cols: 3, items: [
@@ -2226,7 +2226,7 @@ function kartSiradakiDokum(c, x) {
     { k: 'taksit', ad: 'Taksitler', ipucu: (() => { const n = taksit.filter(q => q.kayit && q.kayit.tur === 'harcama').length, b = taksit.some(q => q.aylik); return [n ? `${n} alışverişin taksiti` : '', b ? 'bankadaki taksitler' : ''].filter(Boolean).join(' + ') || 'bu ekstreye düşen taksit yok'; })(), renk: 'var(--purple)',
       tutar: topla(taksit), kalemler: sirala(taksit) },
     { k: 'devir', ad: `${ayEtiketi(x.cur)} hesap özetinden kalan`, ipucu: p.devirTahmin ? `henüz ödenmedi · ${fmtShort(x.sonOdeme)}'e kadar ödediğin kadar düşer` : `${fmtShort(x.sonOdeme)}'e kadar ödenmedi, devretti`, renk: 'var(--red)', tutar: yuvarla(devreden) },
-    { k: 'faiz', ad: 'Faiz ve ücretler', ipucu: devirFaiz > 0.005 ? `ödenmeyen borca işleyen faiz, tahmini (KKDF + BSMV dahil)${p.devirTahmin ? ' · tamamını ödersen kalkar' : ''}` : 'kart ücreti, faiz kayıtları', renk: '#ff6b8b',
+    { k: 'faiz', ad: 'Faiz ve ücretler', ipucu: devirFaiz > 0.005 ? `ödenmeyen borca işleyen faiz, tahmini (vergiler dahil)${p.devirTahmin ? ' · tamamını ödersen kalkar' : ''}` : 'kart ücreti, faiz kayıtları', renk: '#ff6b8b',
       tutar: yuvarla(devirFaiz + topla(faizK)), kalemler: [...(devirFaiz > 0.005 ? [{ ad: `${money(devreden)} borca faiz (tahmini)`, tutar: devirFaiz }] : []), ...sirala(faizK)] },
     { k: 'fazla', ad: 'Önceki ekstreden fazla ödeme', ipucu: 'bu hesap özetinden düşülür', renk: 'var(--green)', tutar: fazla ? -fazla : 0 }
   ];
@@ -2531,10 +2531,10 @@ function vKart(v) {
           </div>`).join('')}
       </div>
       <div class="oran-kutu">
-        <div><span class="muted">Akdi faiz</span> <b>%${fmtNum(x.akdiPct, 2)}</b>${x.otomatikOran ? ` <span class="muted">(${money(x.donemBorcu)} kademesi)</span>` : ' <span class="muted">(elle)</span>'}</div>
+        <div><span class="muted">Akdi faiz</span> <b>%${fmtNum(x.akdiPct, 2)}</b>${x.otomatikOran ? (x.kademeli ? ` <span class="muted">(${money(x.donemBorcu)} kademesi)</span>` : '') : ' <span class="muted">(elle)</span>'}</div>
         ${x.NA > 0 ? `<div><span class="muted">Nakit avans faizi</span> <b>%${fmtNum(x.nakitPct, 2)}</b> <span class="muted">→ karma %${fmtNum(x.karmaPct, 2)}</span></div>` : ''}
         <div><span class="muted">Gecikme faizi</span> <b>%${fmtNum(x.gecPct, 2)}</b> · <span class="muted">asgari oranı</span> <b>%${fmtNum(x.minPct, 0)}</b></div>
-        <div><span class="muted">Vergi</span> <b>KKDF %${fmtNum(D.settings.kkdf, 0)} + BSMV %${fmtNum(D.settings.bsmv, 0)}</b> <span class="muted">→ faiz × ${fmtNum(x.vergiCarpan, 2)}</span></div>
+        <div><span class="muted">Vergi</span> <b>${x.kkdf ? `KKDF %${fmtNum(x.kkdf, 0)} + ` : ''}BSMV %${fmtNum(x.bsmv, 0)}</b> <span class="muted">→ faiz × ${fmtNum(x.vergiCarpan, 2)}</span></div>
       </div>`}` : ''}
     </div>`;
   }).join('')}${netVarlikKarti()}</div>`;

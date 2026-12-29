@@ -255,14 +255,15 @@ async function vAyar(v) {
 
     <div class="card"><h3>Kredi Kartı Faiz Parametreleri</h3>
       <div class="muted" style="font-size:11.5px;margin-bottom:14px;line-height:1.7">
-        Faiz oranı <b class="hl">kart bazında</b> ve otomatik seçiliyor (TCMB azami oranları, <b class="hl">1 Aralık 2026'dan itibaren</b>):
-        hesap özeti borcu <b class="hl">30.000₺ altı → %3,08</b> · <b class="hl">30.000–180.000₺ → %3,58</b> · <b class="hl">180.000₺ üstü → %4,08</b>;
-        gecikme faizi akdi + <b class="hl">%0,30</b>; nakit avans <b class="hl">%4,08</b> (gecikmede %4,38). KKDF ve BSMV bunların üstüne eklenir.
-        Önceki ekstreler eski oranlarla (%3,25 / %3,75 / %4,25) hesaplanır.<br>
-        Asgari ödeme (<b class="hl">21 Kasım 2026'dan itibaren</b>, müşteri limitine göre): <b class="hl">100.000₺ ve altı %20</b> · <b class="hl">100.000–200.000₺ %30</b> · <b class="hl">200.000₺ üstü %40</b>.
+        Oranlar <b class="hl">kartın bankasına ve tarihe göre</b> kendiliğinden seçilir (aylık, vergiler hariç).<br>
+        <b class="hl">İş Bankası bireysel</b> (TCMB azami oranları) — hesap özeti borcu <b class="hl">40.000₺ altı %3,08</b> · <b class="hl">40.000–200.000₺ %3,58</b> · <b class="hl">200.000₺ üstü %4,08</b>
+        (1 Ocak 2027'den itibaren; Aralık 2026'da sınırlar 30.000 ve 180.000₺). Gecikme akdi + %0,30, nakit avans %4,08 (gecikmede %4,38). KKDF ve BSMV eklenir.<br>
+        <b class="hl">Paraf Esnaf</b> (ticari) — borca bakılmadan <b class="hl">%4,08</b>, gecikme <b class="hl">%4,38</b>, nakit avans %4,08. KKDF yok, yalnız BSMV %5.
+        Asgari hep %20, son ödeme kesimden 5 gün sonra. Karttan fatura ödemesine de %4,08 faiz işler.<br>
+        Bireysel kartta asgari ödeme (<b class="hl">21 Kasım 2026'dan itibaren</b>, müşteri limitine göre): <b class="hl">100.000₺ ve altı %20</b> · <b class="hl">100.000–200.000₺ %30</b> · <b class="hl">200.000₺ üstü %40</b>.
         Müşteri limiti = o bankadaki bütün kartlarının toplam limiti; kart ayarlarında girmezsen kart limiti kullanılır.
         Son ödeme günü hafta sonuna ya da resmî tatile denk gelirse bir önceki iş gününe alınır.<br>
-        Aşağıdaki akdi/gecikme oranları yalnızca kartı <b class="hl">"Oranları kendim gireceğim"</b> moduna alırsan kullanılır.</div>
+        Aşağıdaki akdi/gecikme oranları yalnızca kartı <b class="hl">"Oranları kendim gireceğim"</b> moduna alırsan kullanılır; KKDF, BSMV ve asgari oranları Paraf Esnaf'ı etkilemez.</div>
       <div class="row c4" style="grid-template-columns:repeat(4,1fr)">
         <div class="field"><label>Aylık akdi faiz %</label><input type="number" step="0.01" id="s_akdi" value="${s.akdiRate}"></div>
         <div class="field"><label>Aylık gecikme faizi %</label><input type="number" step="0.01" id="s_gec" value="${s.gecikmeRate}"></div>

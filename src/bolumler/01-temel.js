@@ -440,21 +440,31 @@ function okRozet(yuzde, buyuk) {
 }
 
 /* ------------------------- kredi kartı matematiği -------------------------
-   Kademeli akdi faiz (hesap özeti borcuna göre) — TCMB azami oranları, bankanın sözleşme değişikliği bildirimi:
+   Kademeli akdi faiz (hesap özeti borcuna göre) — TCMB azami oranları; İş Bankası da bunları uygular:
+   1 Ocak 2027'den itibaren: <40.000 %3,08 | 40.000–200.000 %3,58 | >200.000 %4,08   (Resmî Gazete 18.12.2026, Tebliğ 2026/14)
    1 Aralık 2026'dan itibaren: <30.000 %3,08 | 30.000–180.000 %3,58 | >180.000 %4,08
-     gecikme = akdi + %0,30 · nakit avans akdi %4,08, gecikme %4,38
+     ikisinde de gecikme = akdi + %0,30 · nakit avans akdi %4,08, gecikme %4,38
    Öncesi: <30.000 %3,25 | 30.000–180.000 %3,75 | >180.000 %4,25 · nakit %4,25
-   Oranlar aylıktır, KKDF %15 + BSMV %15 hariçtir (faizin üstüne eklenir, çarpan 1,30).
+   Paraf Esnaf (ticari kart, Halkbank ücret tablosu 01.12.2026): borca bakılmadan akdi ve nakit avans %4,08, gecikme %4,38;
+     KKDF yok, yalnız BSMV %5 · asgari limitten bağımsız %20 · son ödeme kesimden 5 gün sonra.
+   Oranlar aylıktır, vergiler hariçtir (faizin üstüne eklenir; bireysel kartta KKDF %15 + BSMV %15, çarpan 1,30).
    Her dönem "bas" tarihinden itibaren geçerlidir; faiz, ödenmeyen borcun son ödeme tarihine göre seçilir. */
 const FAIZ_2026_12 = { bas: '2026-12-01',
   kademe: [{ ust: 30000, oran: 3.08 }, { ust: 180000, oran: 3.58 }, { ust: null, oran: 4.08 }], nakit: 4.08, gecikmeEk: 0.30, nakitGecikme: 4.38 };
+const FAIZ_2027_01 = { ...FAIZ_2026_12, bas: '2027-01-01',
+  kademe: [{ ust: 40000, oran: 3.08 }, { ust: 200000, oran: 3.58 }, { ust: null, oran: 4.08 }] };
 const FAIZ_ONCE = { bas: null,
   kademe: [{ ust: 30000, oran: 3.25 }, { ust: 180000, oran: 3.75 }, { ust: null, oran: 4.25 }], nakit: 4.25, gecikmeEk: 0, nakitGecikme: 4.25 };
+/* kkdf / bsmv / asgari / sonOdemeGun yazılı değilse genel ayarlar ve bireysel kart kuralları geçerlidir */
 const BANKA = {
-  isbank: { ad: 'İş Bankası · Maximum', donemler: [FAIZ_2026_12, FAIZ_ONCE] },
-  tcmb: { ad: 'TCMB azami oran', donemler: [FAIZ_2026_12, { bas: null, kademe: [{ ust: null, oran: 3.25 }], nakit: 3.25, gecikmeEk: 0, nakitGecikme: 3.25 }] },
-  manuel: { ad: 'Elle girilen oranlar', kademe: null, nakit: null, gecikmeEk: 0 }
+  isbank: { ad: 'İş Bankası · Maximum', secenek: 'İş Bankası — Maximum (kademeli)', donemler: [FAIZ_2027_01, FAIZ_2026_12, FAIZ_ONCE] },
+  parafesnaf: { ad: 'Halkbank · Paraf Esnaf', secenek: 'Halkbank — Paraf Esnaf (ticari)', kkdf: 0, bsmv: 5, asgari: 20, sonOdemeGun: 5, donemler: [
+    { bas: '2026-12-01', kademe: [{ ust: null, oran: 4.08 }], nakit: 4.08, gecikmeEk: 0.30, nakitGecikme: 4.38 },
+    { bas: null, kademe: [{ ust: null, oran: 4.25 }], nakit: 4.25, gecikmeEk: 0.30, nakitGecikme: 4.55 }] },
+  tcmb: { ad: 'TCMB azami oran', secenek: 'TCMB azami oran', donemler: [FAIZ_2027_01, FAIZ_2026_12, { bas: null, kademe: [{ ust: null, oran: 3.25 }], nakit: 3.25, gecikmeEk: 0, nakitGecikme: 3.25 }] },
+  manuel: { ad: 'Elle girilen oranlar', secenek: 'Oranları kendim gireceğim', kademe: null, nakit: null, gecikmeEk: 0 }
 };
+const BANKA_SECENEK = Object.entries(BANKA).map(([k, b]) => [k, b.secenek]);
 
 /* kartın faiz şeması, verilen tarihte geçerli oranlarla (tarih yoksa bugün) */
 function semaOf(c, iso) {
@@ -462,7 +472,13 @@ function semaOf(c, iso) {
   if (!b.donemler) return b;
   const t = iso || (typeof toISO === 'function' ? toISO(today0()) : '9999-12-31');
   const d = b.donemler.find(z => z.bas == null || t >= z.bas) || b.donemler[b.donemler.length - 1];
-  return { ad: b.ad, ...d };
+  return { ...b, ...d };
+}
+/* faizin üstüne eklenen vergiler: ticari kartta şemadan, bireyselde genel ayarlardan */
+function kartVergi(c) {
+  const b = BANKA[c && c.bank] || BANKA.isbank, s = D.settings || {};
+  const kkdf = b.kkdf != null ? b.kkdf : Number(s.kkdf) || 0, bsmv = b.bsmv != null ? b.bsmv : Number(s.bsmv) || 0;
+  return { kkdf, bsmv, carpan: 1 + (kkdf + bsmv) / 100 };
 }
 
 function akdiOraniBul(c, borc, iso) {
