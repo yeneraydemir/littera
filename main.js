@@ -7,7 +7,7 @@ const KurKaynak = require('./src/kur-kaynak.js');   // para birimleri: arayüzle
 const { guncelleyici } = require('./src/guncelle-ana.js');   // GitHub'dan güncelleme
 const Senkron = require('./src/senkron.js');   // arayüzle yama tabanlı veri alışverişi
 
-const KOD_SURUM = '2026.12.24-82-guncelleme';   // her güncellemede artar, Ayarlar'da görünür
+const KOD_SURUM = '2026.12.29-83-tek-basina';   // her güncellemede artar, Ayarlar'da görünür
 const isMac = process.platform === 'darwin';
 app.setName('Littera');   // Dock ve menü çubuğunda görünen ad
 // Uygulamanın adı değişti ama veri klasörü AYNI kalır: ~/Library/Application Support/Günlük
@@ -15,7 +15,7 @@ app.setName('Littera');   // Dock ve menü çubuğunda görünen ad
 // LITTERA_VERI: yalnız test için ayrı veri klasörü; o zaman sistemde hiçbir şey değiştirilmez
 const DENEME = !!process.env.LITTERA_VERI;
 app.setPath('userData', DENEME ? path.resolve(process.env.LITTERA_VERI) : path.join(app.getPath('appData'), 'Günlük'));
-const PAKETLI = /app\.asar/.test(__dirname);   // DMG / kurulum dosyasından gelen sürüm (kod klasöründen çalışmıyor)
+const PAKETLI = /app\.asar|\.app\/Contents\/Resources\/app$/.test(__dirname);   // kurulu uygulama: DMG, kurulum dosyası ya da KUR.command (npm start değil)
 let win = null;
 let tray = null;
 
@@ -1462,7 +1462,7 @@ ipcMain.handle('sys:info', () => ({
   platform: `${process.platform} ${require('os').release()} ${process.arch}`
 }));
 
-/* Yeniden başlat: kod proje klasöründen yüklendiği için güncellemenin TEK doğru yolu budur.
+/* Yeniden başlat (npm start ile çalışırken değişen kod da böyle yüklenir).
    Tek kopya: eski süreç tamamen kapanır, yenisi tek pencereyle açılır. */
 function yenidenBaslat() {
   try { saveNow(); } catch (_) {}
@@ -1472,7 +1472,7 @@ function yenidenBaslat() {
 }
 ipcMain.handle('sys:relaunch', () => yenidenBaslat());
 
-/* Kod değişince (GÜNCELLE ya da dosyalar elle değişince) uygulamaya haber ver:
+/* npm start ile çalışırken kod değişince uygulamaya haber ver:
    "Yeni sürüm hazır — yeniden başlat". Değişiklik içerikle kontrol edilir, boş uyarı vermez. */
 let KOD_IZLEYICI = null, KOD_DEGISTI = false;
 function kodIzle() {

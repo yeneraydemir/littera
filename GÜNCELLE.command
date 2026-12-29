@@ -1,17 +1,13 @@
 #!/bin/bash
 # ══════════════════════════════════════════════════════════════
 #  Littera — GÜNCELLE
-#  Çift tıkla: açık Littera'yı kapatır, yeni kodla TEK kopya olarak
-#  yeniden açar. Verilerine dokunmaz (önce yedek alır).
-#  Paket (Electron) değiştiyse kendiliğinden tam kuruluma geçer.
+#  Çift tıkla: kodu denetler, açık Littera'yı kapatır ve bu klasördeki
+#  kodla yeniden kurar (KUR.command). Verilerine dokunmaz.
 # ══════════════════════════════════════════════════════════════
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 cd "$(dirname "$0")" || exit 1
 PROJE="$(pwd)"
 AD="Littera"
-VERI="$HOME/Library/Application Support/Günlük"
-LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
-ELE="$PROJE/node_modules/electron/dist/Electron.app/Contents/MacOS/Electron"
 
 bitir() { echo; echo "$1"; echo; read -n 1 -s -r -t 20 -p "(kapatmak için bir tuşa bas)"; echo; exit "${2:-0}"; }
 
@@ -43,14 +39,7 @@ if command -v node >/dev/null 2>&1; then
   fi
 fi
 
-# ── 2. Verileri yedekle ──────────────────────────────────────
-if [ -f "$VERI/veri.json" ]; then
-  mkdir -p "$VERI/yedekler"
-  cp "$VERI/veri.json" "$VERI/yedekler/veri-guncelleme-oncesi-$(date +%Y%m%d-%H%M).json" 2>/dev/null \
-    && echo "▸ Verilerin yedeklendi ✓"
-fi
-
-# ── 3. Açık Littera'yı kapat (önce nazikçe, kaydetsin) ───────
+# ── 2. Açık Littera'yı kapat (önce nazikçe, kaydetsin) ───────
 calisiyor() { pgrep -f "$AD.app/Contents/MacOS" >/dev/null 2>&1 || pgrep -f "Electron.app/Contents/MacOS/Electron $PROJE" >/dev/null 2>&1; }
 if calisiyor; then
   echo "▸ Açık Littera kapatılıyor…"
@@ -63,35 +52,5 @@ if calisiyor; then
   echo "  ✓ kapandı"
 fi
 
-# ── 4. Fazladan kopyaları temizle — Launchpad/Spotlight'ta tek Littera ──
-HEDEF=""
-for A in "/Applications/$AD.app" "$HOME/Applications/$AD.app"; do
-  [ -d "$A" ] || continue
-  if [ -z "$HEDEF" ]; then HEDEF="$A"
-  else "$LSREG" -u "$A" >/dev/null 2>&1; rm -rf "$A" && echo "  ✓ fazladan kopya kaldırıldı: $A"; fi
-done
-for A in "/tmp/LitteraYapi/$AD.app" "/Applications/Günlük.app" "$HOME/Applications/Günlük.app"; do
-  [ -e "$A" ] && { "$LSREG" -u "$A" >/dev/null 2>&1; rm -rf "$A"; }
-done
-rm -rf /tmp/LitteraYapi 2>/dev/null
-
-# ── 5. Paket değiştiyse ya da uygulama yoksa → tam kurulum ───
-DAMGA="$VERI/.kurulum-damga"
-YENI="$(shasum package.json 2>/dev/null | cut -d' ' -f1)"
-if [ -z "$HEDEF" ] || [ ! -x "$ELE" ] || [ "$(cat "$DAMGA" 2>/dev/null)" != "$YENI" ]; then
-  echo "▸ Uygulama paketi de yenilenmeli — tam kurulum başlıyor…"
-  sleep 1
-  exec bash "$PROJE/KUR.command"
-fi
-
-# ── 6. Tek kopya olarak aç ───────────────────────────────────
-"$LSREG" -f "$HEDEF" >/dev/null 2>&1
-open "$HEDEF"
-KOD="$(sed -n "s/^const KOD_SURUM = '\([^']*\)'.*/\1/p" main.js | head -1)"
-echo
-echo "✓ Littera güncellendi ve açıldı.   (sürüm: $KOD)"
-echo
-echo "   Bir dahaki sefere: uygulama açıkken yeni sürüm gelirse sağ altta"
-echo "   'Yeni sürüm hazır — Yeniden başlat' çıkar; bu dosyaya gerek kalmaz."
-sleep 3
-exit 0
+# ── 3. Yedekle, kur, aç ───────────────────────────────────────
+exec bash "$PROJE/KUR.command"

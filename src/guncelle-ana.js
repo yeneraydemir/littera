@@ -2,8 +2,8 @@
 /* ============================================================
    GÜNCELLEME (ana süreç) — GitHub'daki yeni sürümü bulur, indirir, kurar
 
-   Yalnız DMG / kurulum dosyasından kurulan sürümde çalışır; kod klasöründen çalışan
-   geliştirici kurulumu eskisi gibi ⇧⌘R ile yenilenir.
+   Kurulu uygulamada çalışır; npm start ile kod klasöründen çalışan geliştirici
+   sürümü ⇧⌘R ile yenilenir.
    GÜVENLİK: dosya yalnız bu deponun sürüm adresinden (https) alınır ve GitHub'ın bildirdiği
    SHA-256 özeti tutmazsa kurulmaz. Kullanıcı "Güncelle" demeden hiçbir şey inmez.
      Windows  kurulum dosyası sessiz çalıştırılır, uygulamayı kendisi yeniden açar

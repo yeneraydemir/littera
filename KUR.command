@@ -68,9 +68,8 @@ if [ ! -f build/icon.icns ] && [ -f build/icon.png ]; then
 fi
 
 # ── 5. Uygulamayı oluştur ─────────────────────────────────────
-# Electron.app kopyalanır, adı/ikonu Littera yapılır, kod bu klasörden yüklenir.
-# Böylece menü çubuğunda, Dock'ta ve Spotlight'ta "Littera" görünür.
-# Olmazsa eski yöntem (ince sarmalayıcı) yedek olarak denenir.
+# Electron.app kopyalanır, adı/ikonu Littera yapılır, kod da içine konur.
+# Uygulama tek başına çalışır: kurulumdan sonra bu klasör silinebilir.
 echo "▸ Uygulama hazırlanıyor…"
 AD="Littera"
 YAPI=/tmp/LitteraYapi
@@ -91,45 +90,12 @@ paket_tam() {
     cp build/icon.icns "$W/Contents/Resources/littera.icns"
     $PB -c "Set :CFBundleIconFile littera.icns" "$P" 2>/dev/null || $PB -c "Add :CFBundleIconFile string littera.icns" "$P"
   fi
-  # kod buradan değil proje klasöründen yüklenir — güncellemede yeniden kurmak gerekmez
-  mkdir -p "$W/Contents/Resources/app"
-  cat > "$W/Contents/Resources/app/package.json" <<PKG
-{ "name": "littera", "productName": "$AD", "version": "$SURUM_APP", "main": "index.js" }
-PKG
-  printf "require(%s);\n" "$(node -e 'console.log(JSON.stringify(require("path").join(process.argv[1], "main.js")))' "$PROJE")" > "$W/Contents/Resources/app/index.js"
+  local K="$W/Contents/Resources/app"
+  mkdir -p "$K/build" || return 1
+  cp main.js preload.js package.json "$K/" && cp -R src "$K/src" && cp build/icon.png "$K/build/" || return 1
   xattr -cr "$W" 2>/dev/null
   codesign --force --deep --sign - "$W" >>"$LOG" 2>&1 || return 1
   codesign --verify --deep "$W" >>"$LOG" 2>&1 || return 1
-  CALISTIR="$W/Contents/MacOS/Electron"
-  return 0
-}
-
-paket_sarmalayici() {
-  rm -rf "$YAPI"; mkdir -p "$W/Contents/MacOS" "$W/Contents/Resources"
-  [ -f build/icon.icns ] && cp build/icon.icns "$W/Contents/Resources/icon.icns"
-  cat > "$W/Contents/Info.plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>CFBundleName</key><string>$AD</string>
-  <key>CFBundleDisplayName</key><string>$AD</string>
-  <key>CFBundleExecutable</key><string>littera</string>
-  <key>CFBundleIdentifier</key><string>com.littera.app.launcher</string>
-  <key>CFBundleIconFile</key><string>icon</string>
-  <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>$SURUM_APP</string>
-  <key>CFBundleVersion</key><string>$SURUM_APP</string>
-  <key>LSMinimumSystemVersion</key><string>11.0</string>
-  <key>NSHighResolutionCapable</key><true/>
-</dict></plist>
-PLIST
-  cat > "$W/Contents/MacOS/littera" <<LAUNCH
-#!/bin/bash
-exec "$ELE/Contents/MacOS/Electron" "$PROJE"
-LAUNCH
-  chmod +x "$W/Contents/MacOS/littera"
-  touch "$W"
-  CALISTIR="$W/Contents/MacOS/littera"
 }
 
 # ── 6. Kur, dene ──────────────────────────────────────────────
@@ -141,35 +107,38 @@ for ESKI in "/Applications/Günlük.app" "$HOME/Applications/Günlük.app"; do
   [ -d "$ESKI" ] && rm -rf "$ESKI" 2>/dev/null && echo "  ✓ eski 'Günlük' uygulaması kaldırıldı"
 done
 
-kur_ve_dene() {
-  HEDEF="/Applications/$AD.app"
-  rm -rf "$HEDEF" 2>/dev/null
-  if ! ditto "$W" "$HEDEF" 2>/dev/null; then
-    mkdir -p "$HOME/Applications"; HEDEF="$HOME/Applications/$AD.app"
-    rm -rf "$HEDEF"; ditto "$W" "$HEDEF" || return 1
+# $1'e kurar; eski sürüm yenisi açılana kadar yanında bekler
+yerine_koy() {
+  HEDEF="$1/$AD.app"; ESKISI="$1/.$AD-eski.app"
+  local YENI="$1/.$AD-yeni.app"
+  rm -rf "$YENI" "$ESKISI" 2>/dev/null
+  if ditto "$W" "$YENI" 2>/dev/null && { [ ! -e "$HEDEF" ] || mv "$HEDEF" "$ESKISI" 2>/dev/null; }; then
+    mv "$YENI" "$HEDEF" 2>/dev/null && return 0
+    [ -e "$ESKISI" ] && mv "$ESKISI" "$HEDEF"
   fi
+  rm -rf "$YENI" 2>/dev/null
+  return 1
+}
+
+kur_ve_dene() {
+  yerine_koy /Applications || { mkdir -p "$HOME/Applications"; yerine_koy "$HOME/Applications"; } || return 1
   xattr -cr "$HEDEF" 2>/dev/null
-  local EXE="$HEDEF/Contents/MacOS/$(basename "$CALISTIR")"
   echo "▸ Deneniyor…"
-  "$EXE" >>"$LOG" 2>&1 &
+  "$HEDEF/Contents/MacOS/Electron" >>"$LOG" 2>&1 &
   local P=$!; sleep 8
   if kill -0 "$P" 2>/dev/null; then
     kill "$P" 2>/dev/null; sleep 1
     pkill -f "$AD.app/Contents/MacOS" 2>/dev/null; sleep 1
+    rm -rf "$ESKISI"
     return 0
   fi
+  rm -rf "$HEDEF"
+  [ -e "$ESKISI" ] && mv "$ESKISI" "$HEDEF" && echo "  ! yeni sürüm açılmadı, eskisi geri kondu"
   return 1
 }
 
-YONTEM=""
-if paket_tam && kur_ve_dene; then
-  YONTEM="tam"
-else
-  echo "  ! tam paket açılmadı, yedek yöntem deneniyor…"
-  paket_sarmalayici
-  kur_ve_dene && YONTEM="sarmalayici"
-fi
-[ -n "$YONTEM" ] || bitir "✗ Uygulama açılmadı. kurulum.log dosyasını bir sorun kaydıyla gönder." 1
+paket_tam && kur_ve_dene || bitir "✗ Uygulama kurulamadı. kurulum.log dosyasını bir sorun kaydıyla gönder.
+   Hazır uygulama: https://github.com/yeneraydemir/littera/releases/latest" 1
 
 # Spotlight ve Launchpad hemen görsün
 LSREG=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
@@ -182,20 +151,14 @@ for A in "/Applications/$AD.app" "$HOME/Applications/$AD.app" "$YAPI/$AD.app"; d
   [ -e "$A" ] && { [ -x "$LSREG" ] && "$LSREG" -u "$A" >/dev/null 2>&1; rm -rf "$A"; }
 done
 rm -rf "$YAPI" 2>/dev/null
-# GÜNCELLE.command paket değişmediyse tam kurulumu atlasın diye damga
-mkdir -p "$VERI" && shasum package.json | cut -d' ' -f1 > "$VERI/.kurulum-damga"
 
 open "$HEDEF"
 rm -f "$LOG"
-NOT=""
-[ "$YONTEM" = "sarmalayici" ] && NOT="
-   (Not: yedek yöntem kullanıldı — menü çubuğunda yine 'Electron' görünebilir.)"
 bitir "✓ Hazır — Littera açılıyor.
 
    Konum : $HEDEF
    Veri  : $VERI
-   Kod   : $PROJE
 
    Launchpad'den ya da ⌘Space → 'Littera' ile açabilirsin.
-   Güncelleme geldiğinde GÜNCELLE.command'a çift tıkla (ya da uygulamadaki
-   'Yeniden başlat' bildirimine bas); verilerin korunur.$NOT"
+   Uygulama tek başına çalışır; bu klasörü silebilirsin (içinde 'yedek'
+   klasörü varsa önce onu başka yere al). Yeni sürüm çıkınca Littera haber verir."

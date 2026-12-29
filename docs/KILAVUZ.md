@@ -4,23 +4,23 @@ Kurulum için [README](../README.md). Burada özelliklerin nasıl çalıştığ�
 
 ## Kaynak koddan kurulum (geliştiriciler)
 
-**İlk kurulum:** `KUR.command` dosyasına çift tıkla.
+**İlk kurulum:** `KUR.command` dosyasına çift tıkla (Node.js gerekir). Kod uygulamanın içine konur ve
+Littera, Uygulamalar klasörüne kurulur; **bu klasörü sonra silebilirsin**. İçinde `yedek` klasörü varsa
+önce onu başka yere al.
 
-**Güncelleme:** `GÜNCELLE.command` dosyasına çift tıkla. Açık Littera'yı kapatır (önce kaydeder),
-verini yedekler, fazladan kopyaları (Launchpad'de iki Littera gibi) temizler ve yeni kodla **tek
-kopya** olarak açar. Paket değiştiyse kendiliğinden tam kuruluma geçer. Kod bozuksa hiçbir şeye
-dokunmaz, açık sürüm çalışmaya devam eder.
+**Güncelleme:** yeni sürüm çıkınca Littera haber verir, **Güncelle** demen yeter. Koddaki kendi
+değişikliğini kurmak için `GÜNCELLE.command` dosyasına çift tıkla: testler geçerse açık Littera'yı
+kapatır, verini yedekler ve yeniden kurar. Kod bozuksa ya da yeni sürüm açılmazsa eskisi kalır.
 
-Uygulama açıkken kod güncellenirse sağ altta **"Yeni sürüm hazır — Yeniden başlat"** çıkar; tıkla,
-o kadar. Menüden de: **Araçlar → Güncellemeyi Uygula (⌘⇧R)**. Pencereyi kapatmak uygulamayı
-kapatmaz (menü çubuğunda çalışır) — güncelleme için yeniden başlatmak gerekir, bu yüzden bu yollar var.
+**Kurmadan denemek:** `npm start` kodu bu klasörden çalıştırır. Kod değişince sağ altta
+**"Yeni sürüm hazır — Yeniden başlat"** çıkar; menüden de: **Araçlar → Güncellemeyi Uygula (⌘⇧R)**.
 
 ## Dosyalar nerede
 
 | Ne | Nerede |
 |---|---|
 | Uygulama | `/Applications/Littera.app` |
-| Kod | bu klasör |
+| Kod | uygulamanın içinde |
 | Veriler | `~/Library/Application Support/Günlük/veri.json` |
 | Günlük yedekler | `~/Library/Application Support/Günlük/yedekler/` (son 30 gün) |
 | İkinci kopya | `iCloud Drive/Littera Yedekleri/` (ya da Ayarlar'da seçtiğin klasör, son 30 gün) |

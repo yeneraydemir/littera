@@ -1,7 +1,7 @@
 name: Derle
 on:
   push:
-    branches: [main]
+    branches: [main, claude/epic-ride-56mvfn]   # geçici: Mac'te deneme
     tags: ['v*']
   pull_request:
 permissions:
@@ -93,6 +93,16 @@ jobs:
           npx --yes electron-builder@26.0.12 --mac dmg --arm64 --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=yeni
           ditto dist/mac-arm64/Littera.app /Applications/Littera.app
           node test/guncelleme-gecis.js /Applications/Littera.app/Contents/MacOS/Littera yeni/Littera-Mac.dmg 99.0.0
+      - name: KUR ile kurulan, klasör silinince de açılıyor ve güncelleniyor mu
+        if: runner.os == 'macOS'
+        run: |
+          K="$HOME/Downloads/littera"; mkdir -p "$K"
+          git archive HEAD | tar -x -C "$K"
+          bash "$K/KUR.command" </dev/null
+          sleep 5; pkill -f /Applications/Littera.app || true; sleep 2
+          rm -rf "$K"
+          codesign --verify --deep /Applications/Littera.app
+          node test/guncelleme-gecis.js /Applications/Littera.app/Contents/MacOS/Electron yeni/Littera-Mac.dmg 99.0.0
       - name: Windows geçişi
         if: runner.os == 'Windows'
         shell: pwsh

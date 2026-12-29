@@ -44,13 +44,13 @@ async function baglan(port) {
   await Promise.race([bitti, w(5000)]);
   console.log('yeni kurulu sürüm:', kurulu());
   let acik = false;
-  for (let i = 0; i < 30 && !acik; i++) { await w(1000); try { acik = mac ? !!execFileSync('/usr/bin/pgrep', ['-f', '^' + exe]).length : /Littera\.exe/.test(execFileSync('tasklist', ['/FI', 'IMAGENAME eq Littera.exe'], { encoding: 'utf8' })); } catch (_) {} }
+  for (let i = 0; i < 30 && !acik; i++) { await w(1000); try { acik = mac ? !!execFileSync('/usr/bin/pgrep', ['-f', '^' + path.dirname(exe)]).length : /Littera\.exe/.test(execFileSync('tasklist', ['/FI', 'IMAGENAME eq Littera.exe'], { encoding: 'utf8' })); } catch (_) {} }
   if (!acik) throw new Error('yeni sürüm açılmadı');
   const v = JSON.parse(fs.readFileSync(path.join(veri, 'veri.json')));
   if (v.settings.cuzdanBaslangic !== 4321) throw new Error('veri korunmadı');
   if (!fs.readdirSync(path.join(veri, 'yedekler')).some(f => f.startsWith('guncelleme-oncesi-'))) throw new Error('güncelleme öncesi yedek yok');
   if (mac) { await w(3000); if (fs.existsSync(path.join(veri, 'guncelleme.json'))) throw new Error('yeni sürüm sonucu okumadı'); if (fs.readdirSync(path.join(exe, '../../../..')).some(f => /^\.Littera/.test(f))) throw new Error('geçici kopya kaldı'); }
   console.log('✓ güncellendi, yeniden açıldı, veri ve yedek yerinde');
-  try { mac ? execFileSync('/usr/bin/pkill', ['-f', '^' + exe]) : execFileSync('taskkill', ['/F', '/IM', 'Littera.exe']); } catch (_) {}
+  try { mac ? execFileSync('/usr/bin/pkill', ['-f', '^' + path.dirname(exe)]) : execFileSync('taskkill', ['/F', '/IM', 'Littera.exe']); } catch (_) {}
   process.exit(0);
-})().catch(e => { console.log('✗', e.message); try { console.log(fs.readFileSync(path.join(veri, 'hata.log'), 'utf8').slice(-1500)); } catch (_) {} try { mac ? execFileSync('/usr/bin/pkill', ['-f', '^' + exe]) : execFileSync('taskkill', ['/F', '/IM', 'Littera.exe']); } catch (_) {} process.exit(1); });
+})().catch(e => { console.log('✗', e.message); try { console.log(fs.readFileSync(path.join(veri, 'hata.log'), 'utf8').slice(-1500)); } catch (_) {} try { mac ? execFileSync('/usr/bin/pkill', ['-f', '^' + path.dirname(exe)]) : execFileSync('taskkill', ['/F', '/IM', 'Littera.exe']); } catch (_) {} process.exit(1); });
