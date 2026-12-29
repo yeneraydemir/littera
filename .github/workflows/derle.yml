@@ -1,7 +1,7 @@
 name: Derle
 on:
   push:
-    branches: [main, claude/epic-ride-56mvfn]   # geçici: Mac'te deneme
+    branches: [main]
     tags: ['v*']
   pull_request:
 permissions:

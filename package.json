@@ -1,7 +1,7 @@
 {
   "name": "littera",
   "productName": "Littera",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Kişisel günlük takip merkezi — görevler, önemli günler, birikim, kredi kartı, fiyat takibi ve şifreli kasa. Tamamen yerel çalışır.",
   "main": "main.js",
   "author": "Littera",

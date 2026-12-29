@@ -49,7 +49,7 @@ async function baglan(port) {
   const v = JSON.parse(fs.readFileSync(path.join(veri, 'veri.json')));
   if (v.settings.cuzdanBaslangic !== 4321) throw new Error('veri korunmadı');
   if (!fs.readdirSync(path.join(veri, 'yedekler')).some(f => f.startsWith('guncelleme-oncesi-'))) throw new Error('güncelleme öncesi yedek yok');
-  if (mac) { await w(3000); if (fs.existsSync(path.join(veri, 'guncelleme.json'))) throw new Error('yeni sürüm sonucu okumadı'); if (fs.readdirSync(path.join(exe, '../../../..')).some(f => /^\.Littera/.test(f))) throw new Error('geçici kopya kaldı'); }
+  if (mac) { for (let i = 0; i < 30 && fs.existsSync(path.join(veri, 'guncelleme.json')); i++) await w(1000); if (fs.existsSync(path.join(veri, 'guncelleme.json'))) throw new Error('yeni sürüm sonucu okumadı'); if (fs.readdirSync(path.join(exe, '../../../..')).some(f => /^\.Littera/.test(f))) throw new Error('geçici kopya kaldı'); }
   console.log('✓ güncellendi, yeniden açıldı, veri ve yedek yerinde');
   try { mac ? execFileSync('/usr/bin/pkill', ['-f', '^' + path.dirname(exe)]) : execFileSync('taskkill', ['/F', '/IM', 'Littera.exe']); } catch (_) {}
   process.exit(0);
